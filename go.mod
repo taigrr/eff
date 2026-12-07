@@ -5,7 +5,7 @@ go 1.27.2
 toolchain go1.27.3
 
 require (
-	github.com/charmbracelet/fang v1.0.0
+	github.com/charmbracelet/fang v1.0.1
 	github.com/prometheus-community/pro-bing v0.9.1
 	github.com/spf13/cobra v1.10.2
 )
