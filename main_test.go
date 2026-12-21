@@ -253,3 +253,40 @@ func TestRootCommandPropagatesCancellation(t *testing.T) {
 		})
 	}
 }
+
+func TestNewRootCmdRejectsInvalidInputBeforeMonitoring(t *testing.T) {
+	tests := []struct {
+		name string
+		args []string
+		want string
+	}{
+		{"zero interval", []string{"--interval=0s"}, "interval must be positive"},
+		{"negative interval", []string{"--interval=-1s"}, "interval must be positive"},
+		{"zero threshold", []string{"--threshold=0"}, "threshold must be at least 1"},
+		{"negative threshold", []string{"--threshold=-1"}, "threshold must be at least 1"},
+		{"malformed interval", []string{"--interval=tomorrow"}, "invalid argument"},
+		{"malformed threshold", []string{"--threshold=three"}, "invalid argument"},
+		{"malformed boolean", []string{"--notify=perhaps"}, "invalid argument"},
+		{"unknown flag", []string{"--unknown"}, "unknown flag"},
+		{"too many targets", []string{"1.1.1.1", "8.8.8.8"}, "accepts at most 1 arg(s)"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			called := false
+			cmd := newRootCmd(func(context.Context, monitor.Config) error {
+				called = true
+				return nil
+			})
+			cmd.SetOut(io.Discard)
+			cmd.SetErr(io.Discard)
+			cmd.SetArgs(tt.args)
+			err := cmd.Execute()
+			if err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("Execute() error = %v, want containing %q", err, tt.want)
+			}
+			if called {
+				t.Error("invalid input started the monitor")
+			}
+		})
+	}
+}
